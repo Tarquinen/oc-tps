@@ -66,6 +66,21 @@ test("stream events update live TPS, averages, and TTFT without remounting", asy
   expect(f.captureCharFrame()).toContain("TPS - | AVG 20.0 | TTFT 0.5s")
 })
 
+test("thinking time counts when the summary arrives all at once", async () => {
+  const f = await mount()
+  const now = Date.now()
+  f.emit("session.execution.started", now - 10000)
+  f.emit("session.step.started", now - 10000)
+  f.emit("session.reasoning.started", now - 9000)
+  f.emit("session.reasoning.delta", now - 1000, { delta: "x".repeat(1000) })
+  f.emit("session.reasoning.ended", now - 1000)
+  await f.renderOnce()
+  expect(f.captureCharFrame()).toContain("TPS - |")
+  f.emit("session.step.ended", now, { tokens: { output: 30, reasoning: 60 }, finish: "stop" })
+  await f.renderOnce()
+  expect(f.captureCharFrame()).toContain("AVG 10.0 | TTFT 1.0s")
+})
+
 test("switching sessions displays the correct accumulated metrics", async () => {
   const f = await mount()
   const now = Date.now()
