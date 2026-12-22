@@ -147,9 +147,15 @@ export default Plugin.define({
       context.data.on("session.text.delta", (event) => {
         appendSample(event.data.sessionID, event.data.assistantMessageID, event.data.delta, event.created)
       }),
+      context.data.on("session.reasoning.started", (event) => {
+        const timing = tracker.timings[event.data.assistantMessageID]
+        if (timing) timing.firstResponseAt ??= event.created
+      }),
       context.data.on("session.reasoning.delta", (event) => {
         appendSample(event.data.sessionID, event.data.assistantMessageID, event.data.delta, event.created)
       }),
+      // Some models send the whole thinking summary at once, which would spike the live rate.
+      context.data.on("session.reasoning.ended", (event) => clearLive(event.data.sessionID)),
       context.data.on("session.tool.input.started", (event) => {
         clearLive(event.data.sessionID)
         const timing = tracker.timings[event.data.assistantMessageID]
